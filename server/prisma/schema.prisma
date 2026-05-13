@@ -7,113 +7,268 @@ generator client {
   provider = "prisma-client-js"
 }
 
+//
+// =========================================
+// ENUMS
+// =========================================
+//
 
+enum CampaignStatus {
+  DRAFT
+  SCHEDULED
+  SENDING
+  SENT
+  PAUSED
+  CANCELLED
+}
+
+enum EventType {
+  SENT
+  DELIVERED
+  OPENED
+  CLICKED
+  BOUNCED
+  COMPLAINED
+  UNSUBSCRIBED
+}
+
+//
+// =========================================
+// ORGANISATION MODEL
+// =========================================
+//
+
+model Organisation {
+
+  id          Int        @id @default(autoincrement())
+
+  name        String
+
+  logoUrl     String?
+
+  fromEmail   String?
+
+  awsRegion   String?
+
+  createdAt   DateTime   @default(now())
+
+  campaigns   Campaign[]
+}
+
+//
 // =========================================
 // USER MODEL
 // =========================================
+//
 
 model User {
 
-  id         Int      @id @default(autoincrement())
+  id          Int        @id @default(autoincrement())
 
-  name       String?
+  name        String?
 
-  email      String   @unique
+  email       String     @unique
 
-  password   String
+  password    String
 
-  createdAt  DateTime @default(now())
-
+  createdAt   DateTime   @default(now())
 }
 
-
+//
 // =========================================
 // CONTACT LIST MODEL
 // =========================================
+//
 
 model ContactList {
 
-  id          Int      @id @default(autoincrement())
+  id          Int                  @id @default(autoincrement())
 
   name        String
 
   description String?
 
-  createdAt   DateTime @default(now())
+  createdAt   DateTime             @default(now())
 
   contacts    ContactListMember[]
-
 }
 
-
+//
 // =========================================
 // CONTACT MODEL
 // =========================================
+//
 
 model Contact {
 
-  id         Int      @id @default(autoincrement())
+  id          Int                  @id @default(autoincrement())
 
-  email      String   @unique
+  email       String               @unique
 
-  firstName  String?
+  firstName   String?
 
-  lastName   String?
+  lastName    String?
 
-  phone      String?
+  phone       String?
 
-  status     String   @default("active")
+  status      String               @default("active")
 
-  source     String   @default("manual")
+  source      String               @default("manual")
 
-  createdAt  DateTime @default(now())
+  createdAt   DateTime             @default(now())
 
-  lists      ContactListMember[]
+  lists       ContactListMember[]
 
+  sends       CampaignSend[]
+
+  events      EmailEvent[]
 }
 
-
+//
 // =========================================
 // CONTACT LIST MEMBER MODEL
 // =========================================
+//
 
 model ContactListMember {
 
-  id           Int      @id @default(autoincrement())
+  id             Int           @id @default(autoincrement())
 
-  contactId    Int
+  contactId      Int
 
-  listId       Int
+  listId         Int
 
-  contact      Contact     @relation(fields: [contactId], references: [id])
+  subscribedAt   DateTime      @default(now())
 
-  list         ContactList @relation(fields: [listId], references: [id])
+  contact        Contact       @relation(fields: [contactId], references: [id])
 
-  subscribedAt DateTime @default(now())
-
+  list           ContactList   @relation(fields: [listId], references: [id])
 }
 
-
+//
 // =========================================
 // TEMPLATE MODEL
 // =========================================
+//
 
 model Template {
 
-  id            Int      @id @default(autoincrement())
+  id             Int          @id @default(autoincrement())
 
-  name          String
+  name           String
 
-  category      String?
+  category       String?
 
-  design        Json
+  design         Json
 
-  html          String
+  html           String
 
-  thumbnailUrl  String?
+  thumbnailUrl   String?
 
-  createdAt     DateTime @default(now())
+  createdAt      DateTime     @default(now())
 
-  updatedAt     DateTime @updatedAt
+  updatedAt      DateTime     @updatedAt
 
+  campaigns      Campaign[]
+}
+
+//
+// =========================================
+// CAMPAIGN MODEL
+// =========================================
+//
+
+model Campaign {
+
+  id             Int               @id @default(autoincrement())
+
+  name           String
+
+  subject        String
+
+  previewText    String?
+
+  fromName       String
+
+  fromEmail      String
+
+  replyTo        String?
+
+  status         CampaignStatus    @default(DRAFT)
+
+  templateId     Int?
+
+  orgId          Int?
+
+  scheduledAt    DateTime?
+
+  timezone       String?
+
+  createdAt      DateTime          @default(now())
+
+  updatedAt      DateTime          @updatedAt
+
+  template       Template?         @relation(fields: [templateId], references: [id])
+
+  organisation   Organisation?     @relation(fields: [orgId], references: [id])
+
+  sends          CampaignSend[]
+
+  emailEvents    EmailEvent[]
+}
+
+//
+// =========================================
+// CAMPAIGN SEND MODEL
+// =========================================
+//
+
+model CampaignSend {
+
+  id             Int           @id @default(autoincrement())
+
+  campaignId     Int
+
+  contactId      Int
+
+  sesMessageId   String?
+
+  status         String        @default("pending")
+
+  sentAt         DateTime?
+
+  createdAt      DateTime      @default(now())
+
+  campaign       Campaign      @relation(fields: [campaignId], references: [id])
+
+  contact        Contact       @relation(fields: [contactId], references: [id])
+}
+
+//
+// =========================================
+// EMAIL EVENT MODEL
+// =========================================
+//
+
+model EmailEvent {
+
+  id             Int           @id @default(autoincrement())
+
+  contactId      Int
+
+  campaignId     Int
+
+  eventType      EventType
+
+  ip             String?
+
+  userAgent      String?
+
+  metadata       Json?
+
+  occurredAt     DateTime      @default(now())
+
+  contact        Contact       @relation(fields: [contactId], references: [id])
+
+  campaign       Campaign      @relation(fields: [campaignId], references: [id])
 }

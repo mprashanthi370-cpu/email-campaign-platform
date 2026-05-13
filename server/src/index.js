@@ -15,6 +15,15 @@ const contactRoutes = require("./routes/contactRoutes");
 
 const templateRoutes = require("./routes/templateRoutes");
 
+const campaignRoutes = require("./routes/campaignRoutes");
+
+const listRoutes = require("./routes/listRoutes");
+
+const segmentRoutes = require("./routes/segmentRoutes");
+
+
+
+
 
 // =========================================
 // CREATE EXPRESS APP
@@ -62,7 +71,24 @@ app.use("/api", contactRoutes);
 // =========================================
 
 app.use("/api", templateRoutes);
+ 
+// =========================================
+// CAMPAIGN ROUTES
+// =========================================  
 
+app.use("/api/campaigns", campaignRoutes);
+
+// =========================================
+// LIST ROUTES
+// =========================================
+
+app.use("/api/lists", listRoutes);
+
+// =========================================
+// SEGMENT ROUTES
+// =========================================
+
+app.use("/api/segments", segmentRoutes);
 
 // =========================================
 // SERVER
