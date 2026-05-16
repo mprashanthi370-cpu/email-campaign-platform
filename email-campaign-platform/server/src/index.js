@@ -1,24 +1,5 @@
 const express = require("express");
-
 const cors = require("cors");
-
-require("dotenv").config();
-
-
-// =========================================
-// IMPORT ROUTES
-// =========================================
-
-const authRoutes = require("./routes/authRoutes");
-
-const contactRoutes = require("./routes/contactRoutes");
-
-const templateRoutes = require("./routes/templateRoutes");
-
-
-// =========================================
-// CREATE EXPRESS APP
-// =========================================
 
 const app = express();
 
@@ -33,42 +14,36 @@ app.use(express.json());
 
 
 // =========================================
-// TEST ROUTE
+// ROUTES
+// =========================================
+
+const contactRoutes = require("./routes/contactRoutes");
+
+const campaignRoutes = require("./routes/campaignRoutes");
+
+app.use("/api/contacts", contactRoutes);
+
+app.use("/api/campaigns", campaignRoutes);
+
+
+// =========================================
+// DEFAULT ROUTE
 // =========================================
 
 app.get("/", (req, res) => {
 
-  res.send("Backend Running");
+  res.json({
+    message: "Email Campaign Platform API Running",
+  });
 
 });
-
-
-// =========================================
-// AUTH ROUTES
-// =========================================
-
-app.use("/api/auth", authRoutes);
-
-
-// =========================================
-// CONTACT ROUTES
-// =========================================
-
-app.use("/api", contactRoutes);
-
-
-// =========================================
-// TEMPLATE ROUTES
-// =========================================
-
-app.use("/api", templateRoutes);
 
 
 // =========================================
 // SERVER
 // =========================================
 
-const PORT = process.env.PORT || 5001;
+const PORT = process.env.PORT || 5002;
 
 app.listen(PORT, () => {
 

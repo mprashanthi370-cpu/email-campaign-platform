@@ -2,33 +2,63 @@ const prisma = require("../prisma");
 
 
 // =========================================
-// STEP 4 — CREATE CONTACT LIST
+// CREATE CONTACT
 // =========================================
 
-exports.createList = async (req, res) => {
+const createContact = async (req, res) => {
 
   try {
 
-    const { name, description } = req.body;
+    const {
+      email,
+      firstName,
+      lastName,
+      phone,
+    } = req.body;
 
     // Validation
-    if (!name) {
+    if (!email) {
+
       return res.status(400).json({
-        message: "List name is required",
+        message: "Email is required",
       });
+
     }
 
-    // Create list
-    const list = await prisma.contactList.create({
-      data: {
-        name,
-        description,
+    // Check existing contact
+    const existingContact = await prisma.contact.findUnique({
+
+      where: {
+        email,
       },
+
+    });
+
+    if (existingContact) {
+
+      return res.status(400).json({
+        message: "Contact already exists",
+      });
+
+    }
+
+    // Create contact
+    const contact = await prisma.contact.create({
+
+      data: {
+        email,
+        firstName,
+        lastName,
+        phone,
+      },
+
     });
 
     res.status(201).json({
-      message: "Contact list created successfully",
-      data: list,
+
+      message: "Contact created successfully",
+      data: contact,
+
     });
 
   } catch (error) {
@@ -44,16 +74,72 @@ exports.createList = async (req, res) => {
 };
 
 
+// =========================================
+// CREATE CONTACT LIST
+// =========================================
+
+const createList = async (req, res) => {
+
+  try {
+
+    const { name, description } = req.body;
+
+    if (!name) {
+
+      return res.status(400).json({
+        message: "List name is required",
+      });
+
+    }
+
+    const list = await prisma.contactList.create({
+
+      data: {
+        name,
+        description,
+      },
+
+    });
+
+    res.status(201).json({
+
+      message: "Contact list created successfully",
+      data: list,
+
+    });
+
+  } catch (error) {
+
+    console.log(error);
+
+    res.status(500).json({
+      error: error.message,
+    });
+
+  }
+
+};
+
 
 // =========================================
-// STEP 5 — GET ALL CONTACT LISTS
+// GET ALL LISTS
 // =========================================
 
-exports.getLists = async (req, res) => {
+const getLists = async (req, res) => {
 
   try {
 
     const lists = await prisma.contactList.findMany({
+
+      include: {
+
+        contacts: {
+          include: {
+            contact: true,
+          },
+        },
+
+      },
 
       orderBy: {
         createdAt: "desc",
@@ -61,9 +147,25 @@ exports.getLists = async (req, res) => {
 
     });
 
+    const formattedLists = lists.map((list) => ({
+
+      id: list.id,
+      name: list.name,
+      description: list.description,
+
+      contacts: list.contacts.map((item) => ({
+        id: item.contact.id,
+        firstName: item.contact.firstName,
+        email: item.contact.email,
+      })),
+
+    }));
+
     res.status(200).json({
-      total: lists.length,
-      data: lists,
+
+      total: formattedLists.length,
+      data: formattedLists,
+
     });
 
   } catch (error) {
@@ -79,12 +181,11 @@ exports.getLists = async (req, res) => {
 };
 
 
-
 // =========================================
-// STEP 6 — ADD CONTACT
+// ADD CONTACT TO LIST
 // =========================================
 
-exports.addContact = async (req, res) => {
+const addContact = async (req, res) => {
 
   try {
 
@@ -96,7 +197,6 @@ exports.addContact = async (req, res) => {
       listId,
     } = req.body;
 
-    // Validation
     if (!email || !listId) {
 
       return res.status(400).json({
@@ -105,7 +205,6 @@ exports.addContact = async (req, res) => {
 
     }
 
-    // Check if contact already exists
     let existingContact = await prisma.contact.findUnique({
 
       where: {
@@ -116,14 +215,12 @@ exports.addContact = async (req, res) => {
 
     let contact;
 
-    // If contact already exists
     if (existingContact) {
 
       contact = existingContact;
 
     } else {
 
-      // Create contact
       contact = await prisma.contact.create({
 
         data: {
@@ -137,7 +234,6 @@ exports.addContact = async (req, res) => {
 
     }
 
-    // Check if membership already exists
     const existingMembership =
       await prisma.contactListMember.findFirst({
 
@@ -156,7 +252,6 @@ exports.addContact = async (req, res) => {
 
     }
 
-    // Create membership
     await prisma.contactListMember.create({
 
       data: {
@@ -169,7 +264,6 @@ exports.addContact = async (req, res) => {
     res.status(201).json({
 
       message: "Contact added successfully",
-
       data: contact,
 
     });
@@ -187,12 +281,11 @@ exports.addContact = async (req, res) => {
 };
 
 
-
 // =========================================
-// STEP 7 — GET CONTACTS BY LIST ID
+// GET CONTACTS BY LIST
 // =========================================
 
-exports.getContactsByList = async (req, res) => {
+const getContactsByList = async (req, res) => {
 
   try {
 
@@ -215,8 +308,10 @@ exports.getContactsByList = async (req, res) => {
     });
 
     res.status(200).json({
+
       total: contacts.length,
       data: contacts,
+
     });
 
   } catch (error) {
@@ -229,4 +324,44 @@ exports.getContactsByList = async (req, res) => {
 
   }
 
+};
+
+
+// =========================================
+// SEND CAMPAIGN
+// =========================================
+
+const sendCampaign = async (req, res) => {
+
+  try {
+
+    const { id } = req.params;
+
+    res.status(200).json({
+
+      message: "Campaign sent successfully",
+      campaignId: id,
+
+    });
+
+  } catch (error) {
+
+    console.log(error);
+
+    res.status(500).json({
+      error: error.message,
+    });
+
+  }
+
+};
+
+
+module.exports = {
+  createContact,
+  createList,
+  getLists,
+  addContact,
+  getContactsByList,
+  sendCampaign,
 };
