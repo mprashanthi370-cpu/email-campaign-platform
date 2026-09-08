@@ -39,20 +39,14 @@ enum EventType {
 //
 
 model Organisation {
+  id        Int      @id @default(autoincrement())
+  name      String
+  logoUrl   String?
+  fromEmail String?
+  awsRegion String?
+  createdAt DateTime @default(now())
 
-  id          Int        @id @default(autoincrement())
-
-  name        String
-
-  logoUrl     String?
-
-  fromEmail   String?
-
-  awsRegion   String?
-
-  createdAt   DateTime   @default(now())
-
-  campaigns   Campaign[]
+  campaigns Campaign[]
 }
 
 //
@@ -62,35 +56,11 @@ model Organisation {
 //
 
 model User {
-
-  id          Int        @id @default(autoincrement())
-
-  name        String?
-
-  email       String     @unique
-
-  password    String
-
-  createdAt   DateTime   @default(now())
-}
-
-//
-// =========================================
-// CONTACT LIST MODEL
-// =========================================
-//
-
-model ContactList {
-
-  id          Int                  @id @default(autoincrement())
-
-  name        String
-
-  description String?
-
-  createdAt   DateTime             @default(now())
-
-  contacts    ContactListMember[]
+  id        Int      @id @default(autoincrement())
+  name      String?
+  email     String   @unique
+  password  String
+  createdAt DateTime @default(now())
 }
 
 //
@@ -100,28 +70,34 @@ model ContactList {
 //
 
 model Contact {
+  id        Int      @id @default(autoincrement())
+  email     String   @unique
+  firstName String?
+  lastName  String?
+  phone     String?
+  status    String   @default("active")
+  source    String   @default("manual")
+  createdAt DateTime @default(now())
 
-  id          Int                  @id @default(autoincrement())
+  lists     ContactListMember[]
+  sends     CampaignSend[]
+  events    EmailEvent[]
+  trackings Tracking[]
+}
 
-  email       String               @unique
+//
+// =========================================
+// CONTACT LIST MODEL
+// =========================================
+//
 
-  firstName   String?
+model ContactList {
+  id          Int      @id @default(autoincrement())
+  name        String
+  description String?
+  createdAt   DateTime @default(now())
 
-  lastName    String?
-
-  phone       String?
-
-  status      String               @default("active")
-
-  source      String               @default("manual")
-
-  createdAt   DateTime             @default(now())
-
-  lists       ContactListMember[]
-
-  sends       CampaignSend[]
-
-  events      EmailEvent[]
+  contacts ContactListMember[]
 }
 
 //
@@ -131,18 +107,15 @@ model Contact {
 //
 
 model ContactListMember {
+  id           Int      @id @default(autoincrement())
+  contactId    Int
+  listId       Int
+  subscribedAt DateTime @default(now())
 
-  id             Int           @id @default(autoincrement())
+  contact Contact     @relation(fields: [contactId], references: [id])
+  list    ContactList @relation(fields: [listId], references: [id])
 
-  contactId      Int
-
-  listId         Int
-
-  subscribedAt   DateTime      @default(now())
-
-  contact        Contact       @relation(fields: [contactId], references: [id])
-
-  list           ContactList   @relation(fields: [listId], references: [id])
+  @@unique([contactId, listId])
 }
 
 //
@@ -152,24 +125,17 @@ model ContactListMember {
 //
 
 model Template {
+  id           Int     @id @default(autoincrement())
+  name         String
+  category     String?
+  design       Json
+  html         String
+  thumbnailUrl String?
 
-  id             Int          @id @default(autoincrement())
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
 
-  name           String
-
-  category       String?
-
-  design         Json
-
-  html           String
-
-  thumbnailUrl   String?
-
-  createdAt      DateTime     @default(now())
-
-  updatedAt      DateTime     @updatedAt
-
-  campaigns      Campaign[]
+  campaigns Campaign[]
 }
 
 //
@@ -179,42 +145,32 @@ model Template {
 //
 
 model Campaign {
+  id          Int     @id @default(autoincrement())
+  name        String
+  subject     String
+  previewText String?
 
-  id             Int               @id @default(autoincrement())
+  fromName  String
+  fromEmail String
+  replyTo   String?
 
-  name           String
+  status CampaignStatus @default(DRAFT)
 
-  subject        String
+  templateId Int?
+  orgId      Int?
 
-  previewText    String?
+  scheduledAt DateTime?
+  timezone    String?
 
-  fromName       String
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
 
-  fromEmail      String
+  template     Template?     @relation(fields: [templateId], references: [id])
+  organisation Organisation? @relation(fields: [orgId], references: [id])
 
-  replyTo        String?
-
-  status         CampaignStatus    @default(DRAFT)
-
-  templateId     Int?
-
-  orgId          Int?
-
-  scheduledAt    DateTime?
-
-  timezone       String?
-
-  createdAt      DateTime          @default(now())
-
-  updatedAt      DateTime          @updatedAt
-
-  template       Template?         @relation(fields: [templateId], references: [id])
-
-  organisation   Organisation?     @relation(fields: [orgId], references: [id])
-
-  sends          CampaignSend[]
-
-  emailEvents    EmailEvent[]
+  sends       CampaignSend[]
+  emailEvents EmailEvent[]
+  trackings   Tracking[]
 }
 
 //
@@ -224,24 +180,19 @@ model Campaign {
 //
 
 model CampaignSend {
+  id         Int @id @default(autoincrement())
+  campaignId Int
+  contactId  Int
 
-  id             Int           @id @default(autoincrement())
+  sesMessageId String?
+  status       String    @default("pending")
+  sentAt       DateTime?
+  createdAt    DateTime  @default(now())
 
-  campaignId     Int
+  campaign Campaign @relation(fields: [campaignId], references: [id])
+  contact  Contact  @relation(fields: [contactId], references: [id])
 
-  contactId      Int
-
-  sesMessageId   String?
-
-  status         String        @default("pending")
-
-  sentAt         DateTime?
-
-  createdAt      DateTime      @default(now())
-
-  campaign       Campaign      @relation(fields: [campaignId], references: [id])
-
-  contact        Contact       @relation(fields: [contactId], references: [id])
+  @@unique([campaignId, contactId])
 }
 
 //
@@ -251,24 +202,29 @@ model CampaignSend {
 //
 
 model EmailEvent {
+  id         String    @id @default(cuid())
+  eventType  EventType
+  contactId  Int
+  campaignId Int
+  createdAt  DateTime  @default(now())
 
-  id             Int           @id @default(autoincrement())
+  contact  Contact  @relation(fields: [contactId], references: [id])
+  campaign Campaign @relation(fields: [campaignId], references: [id])
+}
 
-  contactId      Int
+//
+// =========================================
+// TRACKING MODEL
+// =========================================
+//
 
-  campaignId     Int
+model Tracking {
+  id         Int      @id @default(autoincrement())
+  trackingId String   @unique
+  campaignId Int
+  contactId  Int
+  createdAt  DateTime @default(now())
 
-  eventType      EventType
-
-  ip             String?
-
-  userAgent      String?
-
-  metadata       Json?
-
-  occurredAt     DateTime      @default(now())
-
-  contact        Contact       @relation(fields: [contactId], references: [id])
-
-  campaign       Campaign      @relation(fields: [campaignId], references: [id])
+  campaign Campaign @relation(fields: [campaignId], references: [id])
+  contact  Contact  @relation(fields: [contactId], references: [id])
 }

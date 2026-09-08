@@ -21,8 +21,18 @@ const listRoutes = require("./routes/listRoutes");
 
 const segmentRoutes = require("./routes/segmentRoutes");
 
+// =========================================
+// MODULE 6 - TRACKING
+// =========================================
+
+const trackingRoutes = require("./routes/tracking.routes");
 
 
+// =========================================
+// MODULE 6 - SCHEDULE SERVICE
+// =========================================
+
+require("./services/scheduleService");
 
 
 // =========================================
@@ -71,12 +81,14 @@ app.use("/api", contactRoutes);
 // =========================================
 
 app.use("/api", templateRoutes);
- 
+
+
 // =========================================
 // CAMPAIGN ROUTES
-// =========================================  
+// =========================================
 
 app.use("/api/campaigns", campaignRoutes);
+
 
 // =========================================
 // LIST ROUTES
@@ -84,11 +96,20 @@ app.use("/api/campaigns", campaignRoutes);
 
 app.use("/api/lists", listRoutes);
 
+
 // =========================================
 // SEGMENT ROUTES
 // =========================================
 
 app.use("/api/segments", segmentRoutes);
+
+
+// =========================================
+// MODULE 6 - TRACKING ROUTES
+// =========================================
+
+app.use("/api/tracking", trackingRoutes);
+
 
 // =========================================
 // SERVER
